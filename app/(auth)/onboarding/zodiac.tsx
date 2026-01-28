@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
+import { useTheme } from '../../../src/providers/ThemeProvider';
 
 const { width } = Dimensions.get('window');
 const TOTAL_STEPS = 8;
@@ -26,6 +27,8 @@ const ZODIAC_SIGNS = [
 
 export default function ZodiacScreen() {
   const router = useRouter();
+  const { theme, isDark } = useTheme();
+  const { colors } = theme;
   const [selectedSign, setSelectedSign] = useState('');
   const [calculatedSign, setCalculatedSign] = useState('');
 
@@ -49,25 +52,25 @@ export default function ZodiacScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <LinearGradient colors={['#05051a', '#0d0d2b', '#1a0a2e']} style={StyleSheet.absoluteFill} />
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {isDark && <LinearGradient colors={[colors.gradientStart, colors.gradientMiddle, colors.gradientEnd]} style={StyleSheet.absoluteFill} />}
       
       <SafeAreaView style={styles.safe}>
         <Animated.View entering={FadeInDown.duration(400)} style={styles.progressContainer}>
-          <View style={styles.progressBar}>
-            <View style={[styles.progressFill, { width: `${(5/TOTAL_STEPS) * 100}%` }]} />
+          <View style={[styles.progressBar, { backgroundColor: colors.backgroundInput }]}>
+            <View style={[styles.progressFill, { width: `${(5/TOTAL_STEPS) * 100}%`, backgroundColor: colors.primary }]} />
           </View>
-          <Text style={styles.progressText}>Step 5 of {TOTAL_STEPS}</Text>
+          <Text style={[styles.progressText, { color: colors.textMuted }]}>Step 5 of {TOTAL_STEPS}</Text>
         </Animated.View>
 
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-          <Text style={styles.backText}>← Back</Text>
+          <Text style={[styles.backText, { color: colors.textSecondary }]}>← Back</Text>
         </TouchableOpacity>
 
         <ScrollView contentContainerStyle={styles.scrollContent}>
           <Animated.Text entering={FadeInDown.duration(500).delay(100)} style={styles.emoji}>⭐</Animated.Text>
-          <Animated.Text entering={FadeInDown.duration(500).delay(200)} style={styles.title}>Confirm your sun sign</Animated.Text>
-          <Animated.Text entering={FadeInDown.duration(500).delay(300)} style={styles.subtitle}>
+          <Animated.Text entering={FadeInDown.duration(500).delay(200)} style={[styles.title, { color: colors.text }]}>Confirm your sun sign</Animated.Text>
+          <Animated.Text entering={FadeInDown.duration(500).delay(300)} style={[styles.subtitle, { color: colors.textSecondary }]}>
             {calculatedSign ? `Based on your birthday, you're a ${calculatedSign}` : 'Select your zodiac sign'}
           </Animated.Text>
 
@@ -77,20 +80,17 @@ export default function ZodiacScreen() {
                 <TouchableOpacity
                   style={[
                     styles.signCard,
-                    selectedSign === z.sign && styles.signCardActive,
-                    selectedSign === z.sign && { borderColor: z.color }
+                    { backgroundColor: colors.backgroundCard },
+                    selectedSign === z.sign && { borderColor: z.color, borderWidth: 2 }
                   ]}
                   onPress={() => setSelectedSign(z.sign)}
                 >
                   {selectedSign === z.sign && (
-                    <LinearGradient 
-                      colors={[`${z.color}30`, `${z.color}10`]} 
-                      style={StyleSheet.absoluteFill} 
-                    />
+                    <LinearGradient colors={[`${z.color}30`, `${z.color}10`]} style={StyleSheet.absoluteFill} />
                   )}
                   <Text style={styles.signEmoji}>{z.emoji}</Text>
-                  <Text style={[styles.signName, selectedSign === z.sign && { color: z.color }]}>{z.sign}</Text>
-                  <Text style={styles.signDates}>{z.dates}</Text>
+                  <Text style={[styles.signName, { color: selectedSign === z.sign ? z.color : colors.text }]}>{z.sign}</Text>
+                  <Text style={[styles.signDates, { color: colors.textMuted }]}>{z.dates}</Text>
                   {calculatedSign === z.sign && (
                     <View style={[styles.calculatedBadge, { backgroundColor: z.color }]}>
                       <Text style={styles.calculatedText}>Your Sign</Text>
@@ -109,7 +109,7 @@ export default function ZodiacScreen() {
             disabled={!selectedSign}
           >
             <LinearGradient 
-              colors={selectedSign ? ['#8B5CF6', '#6D28D9'] : ['#333', '#222']} 
+              colors={selectedSign ? [colors.primary, colors.primaryDark] : [colors.backgroundCard, colors.backgroundCard]} 
               style={StyleSheet.absoluteFill} 
             />
             <Text style={styles.btnText}>Continue</Text>
@@ -121,24 +121,23 @@ export default function ZodiacScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#05051a' },
+  container: { flex: 1 },
   safe: { flex: 1 },
   progressContainer: { padding: 20, paddingTop: 10 },
-  progressBar: { height: 4, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 2, overflow: 'hidden' },
-  progressFill: { height: '100%', backgroundColor: '#8B5CF6', borderRadius: 2 },
-  progressText: { color: 'rgba(255,255,255,0.5)', fontSize: 12, marginTop: 8, textAlign: 'center' },
+  progressBar: { height: 4, borderRadius: 2, overflow: 'hidden' },
+  progressFill: { height: '100%', borderRadius: 2 },
+  progressText: { fontSize: 12, marginTop: 8, textAlign: 'center' },
   backBtn: { paddingHorizontal: 20 },
-  backText: { color: 'rgba(255,255,255,0.6)', fontSize: 16 },
+  backText: { fontSize: 16 },
   scrollContent: { padding: 24, paddingTop: 8 },
   emoji: { fontSize: 50, textAlign: 'center', marginBottom: 8 },
-  title: { fontSize: 26, fontWeight: '700', color: '#fff', marginBottom: 8, textAlign: 'center' },
-  subtitle: { fontSize: 15, color: 'rgba(255,255,255,0.6)', textAlign: 'center', marginBottom: 24 },
+  title: { fontSize: 26, fontWeight: '700', marginBottom: 8, textAlign: 'center' },
+  subtitle: { fontSize: 15, textAlign: 'center', marginBottom: 24 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12 },
-  signCard: { width: (width - 72) / 3, padding: 14, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 2, borderColor: 'transparent', alignItems: 'center', overflow: 'hidden' },
-  signCardActive: { borderWidth: 2 },
+  signCard: { width: (width - 72) / 3, padding: 14, borderRadius: 16, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', overflow: 'hidden' },
   signEmoji: { fontSize: 28, marginBottom: 4 },
-  signName: { color: '#fff', fontSize: 13, fontWeight: '600', marginBottom: 2 },
-  signDates: { color: 'rgba(255,255,255,0.4)', fontSize: 9 },
+  signName: { fontSize: 13, fontWeight: '600', marginBottom: 2 },
+  signDates: { fontSize: 9 },
   calculatedBadge: { position: 'absolute', top: 4, right: 4, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
   calculatedText: { color: '#fff', fontSize: 8, fontWeight: '700' },
   footer: { padding: 24 },

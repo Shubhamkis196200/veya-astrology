@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { config } from '../../src/config/env';
+import { useTheme } from '../../src/providers/ThemeProvider';
 
 interface Message { id: string; role: 'user' | 'ai'; text: string; }
 
@@ -12,6 +13,8 @@ const PROMPTS = ["What does today hold?", "Love insights", "Career guidance"];
 
 export default function ChatScreen() {
   const scrollRef = useRef<ScrollView>(null);
+  const { theme, isDark } = useTheme();
+  const { colors } = theme;
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -60,16 +63,18 @@ export default function ChatScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <LinearGradient colors={['#0A0A12', '#1a1a2e', '#0A0A12']} style={StyleSheet.absoluteFill} />
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {isDark && (
+        <LinearGradient colors={[colors.gradientStart, colors.gradientMiddle, colors.gradientEnd]} style={StyleSheet.absoluteFill} />
+      )}
       
       <SafeAreaView style={styles.safe} edges={['top']}>
         {/* Header */}
-        <View style={styles.header}>
+        <View style={[styles.header, { borderBottomColor: colors.border }]}>
           <Text style={styles.headerIcon}>🔮</Text>
           <View>
-            <Text style={styles.headerTitle}>Ask Veya</Text>
-            <Text style={styles.headerSub}>Your cosmic guide</Text>
+            <Text style={[styles.headerTitle, { color: colors.text }]}>Ask Veya</Text>
+            <Text style={[styles.headerSub, { color: colors.textMuted }]}>Your cosmic guide</Text>
           </View>
         </View>
 
@@ -78,36 +83,47 @@ export default function ChatScreen() {
           {messages.length === 0 ? (
             <View style={styles.empty}>
               <Text style={styles.emptyIcon}>✨</Text>
-              <Text style={styles.emptyTitle}>Ask the cosmos</Text>
-              <Text style={styles.emptyText}>What would you like to know?</Text>
+              <Text style={[styles.emptyTitle, { color: colors.text }]}>Ask the cosmos</Text>
+              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>What would you like to know?</Text>
               <View style={styles.prompts}>
                 {PROMPTS.map((p, i) => (
-                  <TouchableOpacity key={i} style={styles.promptBtn} onPress={() => send(p)}>
-                    <Text style={styles.promptText}>{p}</Text>
+                  <TouchableOpacity key={i} style={[styles.promptBtn, { backgroundColor: colors.primaryMuted, borderColor: `${colors.primary}40` }]} onPress={() => send(p)}>
+                    <Text style={[styles.promptText, { color: colors.primaryLight }]}>{p}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
             </View>
           ) : (
             messages.map(msg => (
-              <View key={msg.id} style={[styles.bubble, msg.role === 'user' ? styles.userBubble : styles.aiBubble]}>
-                <Text style={styles.bubbleText}>{msg.text}</Text>
+              <View key={msg.id} style={[styles.bubble, msg.role === 'user' ? [styles.userBubble, { backgroundColor: colors.primary }] : [styles.aiBubble, { backgroundColor: colors.backgroundCard }]]}>
+                <Text style={[styles.bubbleText, { color: msg.role === 'user' ? '#fff' : colors.text }]}>{msg.text}</Text>
               </View>
             ))
           )}
           {loading && (
             <View style={styles.loadingRow}>
-              <ActivityIndicator size="small" color="#8B5CF6" />
-              <Text style={styles.loadingText}>Consulting the stars...</Text>
+              <ActivityIndicator size="small" color={colors.primary} />
+              <Text style={[styles.loadingText, { color: colors.textMuted }]}>Consulting the stars...</Text>
             </View>
           )}
         </ScrollView>
 
         {/* Input */}
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <View style={styles.inputRow}>
-            <TextInput style={styles.input} value={input} onChangeText={setInput} placeholder="Ask anything..." placeholderTextColor="rgba(255,255,255,0.4)" multiline />
-            <TouchableOpacity style={[styles.sendBtn, (!input.trim() || loading) && styles.sendBtnDisabled]} onPress={() => send(input)} disabled={!input.trim() || loading}>
+          <View style={[styles.inputRow, { borderTopColor: colors.border, backgroundColor: isDark ? `${colors.background}F5` : colors.background }]}>
+            <TextInput 
+              style={[styles.input, { backgroundColor: colors.backgroundInput, color: colors.text }]} 
+              value={input} 
+              onChangeText={setInput} 
+              placeholder="Ask anything..." 
+              placeholderTextColor={colors.textMuted} 
+              multiline 
+            />
+            <TouchableOpacity 
+              style={[styles.sendBtn, { backgroundColor: colors.primary }, (!input.trim() || loading) && styles.sendBtnDisabled]} 
+              onPress={() => send(input)} 
+              disabled={!input.trim() || loading}
+            >
               <Ionicons name="send" size={20} color="#fff" />
             </TouchableOpacity>
           </View>
@@ -118,29 +134,29 @@ export default function ChatScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0A0A12' },
+  container: { flex: 1 },
   safe: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 12, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
+  header: { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 12, borderBottomWidth: 1 },
   headerIcon: { fontSize: 32 },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: '#fff' },
-  headerSub: { fontSize: 13, color: 'rgba(255,255,255,0.5)' },
+  headerTitle: { fontSize: 18, fontWeight: '700' },
+  headerSub: { fontSize: 13 },
   messages: { flex: 1 },
   msgContent: { padding: 16, paddingBottom: 100 },
   empty: { alignItems: 'center', paddingTop: 60 },
   emptyIcon: { fontSize: 56, marginBottom: 16 },
-  emptyTitle: { fontSize: 24, fontWeight: '700', color: '#fff', marginBottom: 8 },
-  emptyText: { fontSize: 15, color: 'rgba(255,255,255,0.6)', marginBottom: 32 },
+  emptyTitle: { fontSize: 24, fontWeight: '700', marginBottom: 8 },
+  emptyText: { fontSize: 15, marginBottom: 32 },
   prompts: { width: '100%', gap: 12 },
-  promptBtn: { backgroundColor: 'rgba(139,92,246,0.15)', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: 'rgba(139,92,246,0.3)' },
-  promptText: { color: '#A78BFA', fontSize: 15, textAlign: 'center' },
+  promptBtn: { borderRadius: 14, padding: 16, borderWidth: 1 },
+  promptText: { fontSize: 15, textAlign: 'center' },
   bubble: { maxWidth: '82%', borderRadius: 18, padding: 14, marginBottom: 12 },
-  userBubble: { alignSelf: 'flex-end', backgroundColor: '#8B5CF6' },
-  aiBubble: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.1)' },
-  bubbleText: { color: '#fff', fontSize: 15, lineHeight: 23 },
+  userBubble: { alignSelf: 'flex-end' },
+  aiBubble: { alignSelf: 'flex-start' },
+  bubbleText: { fontSize: 15, lineHeight: 23 },
   loadingRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
-  loadingText: { color: 'rgba(255,255,255,0.5)', fontSize: 14 },
-  inputRow: { flexDirection: 'row', padding: 12, gap: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)', backgroundColor: 'rgba(10,10,18,0.95)' },
-  input: { flex: 1, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 24, paddingHorizontal: 18, paddingVertical: 14, color: '#fff', fontSize: 16, maxHeight: 100 },
-  sendBtn: { width: 50, height: 50, borderRadius: 25, backgroundColor: '#8B5CF6', alignItems: 'center', justifyContent: 'center' },
+  loadingText: { fontSize: 14 },
+  inputRow: { flexDirection: 'row', padding: 12, gap: 10, borderTopWidth: 1 },
+  input: { flex: 1, borderRadius: 24, paddingHorizontal: 18, paddingVertical: 14, fontSize: 16, maxHeight: 100 },
+  sendBtn: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
   sendBtnDisabled: { opacity: 0.5 },
 });

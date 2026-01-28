@@ -1,12 +1,13 @@
 import { useEffect, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getDailyReading } from '../../src/services/ai';
 import { Skeleton } from '../../src/components/Loading';
+import { useTheme } from '../../src/providers/ThemeProvider';
 
 interface ReadingData {
   reading: string;
@@ -17,20 +18,15 @@ interface ReadingData {
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { theme, isDark } = useTheme();
+  const { colors } = theme;
   const [user, setUser] = useState<any>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [readingData, setReadingData] = useState<ReadingData | null>(null);
 
-  useEffect(() => { 
-    loadUser(); 
-  }, []);
-
-  useEffect(() => {
-    if (user) {
-      fetchReading();
-    }
-  }, [user]);
+  useEffect(() => { loadUser(); }, []);
+  useEffect(() => { if (user) fetchReading(); }, [user]);
 
   const loadUser = async () => {
     const data = await AsyncStorage.getItem('veya_user');
@@ -52,9 +48,7 @@ export default function HomeScreen() {
       console.error('Error fetching reading:', error);
       setReadingData({
         reading: 'The cosmos aligns in your favor today. Trust your intuition.',
-        energy: 75,
-        luckyNumber: 7,
-        luckyColor: 'purple',
+        energy: 75, luckyNumber: 7, luckyColor: 'purple',
       });
     }
     setLoading(false);
@@ -71,28 +65,34 @@ export default function HomeScreen() {
   const dateStr = today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 
   return (
-    <View style={styles.container}>
-      <LinearGradient colors={['#0A0A12', '#1a1a2e', '#0A0A12']} style={StyleSheet.absoluteFill} />
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {isDark && (
+        <LinearGradient colors={[colors.gradientStart, colors.gradientMiddle, colors.gradientEnd]} style={StyleSheet.absoluteFill} />
+      )}
       
       <SafeAreaView style={styles.safe}>
         <ScrollView 
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#8B5CF6" />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scroll}
         >
           {/* Header */}
           <View style={styles.header}>
             <View>
-              <Text style={styles.greeting}>{greeting}, {user?.name || 'Stargazer'} ✨</Text>
-              <Text style={styles.date}>{dateStr}</Text>
+              <Text style={[styles.greeting, { color: colors.text }]}>{greeting}, {user?.name || 'Stargazer'} ✨</Text>
+              <Text style={[styles.date, { color: colors.textSecondary }]}>{dateStr}</Text>
             </View>
-            {user?.sign && <Text style={styles.signBadge}>{user.sign}</Text>}
+            {user?.sign && (
+              <Text style={[styles.signBadge, { backgroundColor: colors.primaryMuted, color: colors.primaryLight }]}>
+                {user.sign}
+              </Text>
+            )}
           </View>
 
           {/* Daily Reading Card */}
-          <View style={styles.card}>
+          <View style={[styles.card, { backgroundColor: `${colors.primary}15`, borderColor: `${colors.primary}30` }]}>
             <Text style={styles.cardIcon}>🔮</Text>
-            <Text style={styles.cardTitle}>Your Daily Reading</Text>
+            <Text style={[styles.cardTitle, { color: colors.text }]}>Your Daily Reading</Text>
             
             {loading ? (
               <View style={styles.loadingContent}>
@@ -102,59 +102,53 @@ export default function HomeScreen() {
               </View>
             ) : (
               <>
-                <Text style={styles.cardText}>{readingData?.reading}</Text>
+                <Text style={[styles.cardText, { color: colors.textSecondary }]}>{readingData?.reading}</Text>
                 
                 <View style={styles.statsRow}>
-                  <View style={styles.statItem}>
-                    <Text style={styles.statLabel}>Lucky #</Text>
-                    <Text style={styles.statValue}>{readingData?.luckyNumber}</Text>
+                  <View style={[styles.statItem, { backgroundColor: colors.backgroundCard }]}>
+                    <Text style={[styles.statLabel, { color: colors.textMuted }]}>Lucky #</Text>
+                    <Text style={[styles.statValue, { color: colors.text }]}>{readingData?.luckyNumber}</Text>
                   </View>
-                  <View style={styles.statItem}>
-                    <Text style={styles.statLabel}>Color</Text>
-                    <Text style={[styles.statValue, { textTransform: 'capitalize' }]}>{readingData?.luckyColor}</Text>
+                  <View style={[styles.statItem, { backgroundColor: colors.backgroundCard }]}>
+                    <Text style={[styles.statLabel, { color: colors.textMuted }]}>Color</Text>
+                    <Text style={[styles.statValue, { color: colors.text, textTransform: 'capitalize' }]}>{readingData?.luckyColor}</Text>
                   </View>
                 </View>
                 
                 <View style={styles.energyRow}>
-                  <Text style={styles.energyLabel}>Energy Level</Text>
-                  <View style={styles.energyBar}>
-                    <View style={[styles.energyFill, { width: `${readingData?.energy || 0}%` }]} />
+                  <Text style={[styles.energyLabel, { color: colors.textMuted }]}>Energy Level</Text>
+                  <View style={[styles.energyBar, { backgroundColor: colors.backgroundInput }]}>
+                    <View style={[styles.energyFill, { width: `${readingData?.energy || 0}%`, backgroundColor: colors.primary }]} />
                   </View>
-                  <Text style={styles.energyValue}>{readingData?.energy}%</Text>
+                  <Text style={[styles.energyValue, { color: colors.primaryLight }]}>{readingData?.energy}%</Text>
                 </View>
               </>
             )}
           </View>
 
           {/* Quick Actions */}
-          <Text style={styles.sectionTitle}>Quick Actions</Text>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Quick Actions</Text>
           <View style={styles.actions}>
-            <TouchableOpacity style={styles.actionBtn} onPress={() => router.push('/(tabs)/chat')}>
-              <View style={[styles.actionIcon, { backgroundColor: 'rgba(168,85,247,0.2)' }]}>
-                <Ionicons name="chatbubble-ellipses" size={24} color="#A855F7" />
-              </View>
-              <Text style={styles.actionLabel}>Ask Veya</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.actionBtn} onPress={() => router.push('/(tabs)/forecast')}>
-              <View style={[styles.actionIcon, { backgroundColor: 'rgba(96,165,250,0.2)' }]}>
-                <Ionicons name="calendar" size={24} color="#60A5FA" />
-              </View>
-              <Text style={styles.actionLabel}>Forecast</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.actionBtn} onPress={() => router.push('/(tabs)/profile')}>
-              <View style={[styles.actionIcon, { backgroundColor: 'rgba(251,191,36,0.2)' }]}>
-                <Ionicons name="person" size={24} color="#FBBF24" />
-              </View>
-              <Text style={styles.actionLabel}>Profile</Text>
-            </TouchableOpacity>
+            {[
+              { icon: 'chatbubble-ellipses', color: '#A855F7', bg: 'rgba(168,85,247,0.2)', label: 'Ask Veya', route: '/(tabs)/chat' },
+              { icon: 'calendar', color: '#60A5FA', bg: 'rgba(96,165,250,0.2)', label: 'Forecast', route: '/(tabs)/forecast' },
+              { icon: 'person', color: '#FBBF24', bg: 'rgba(251,191,36,0.2)', label: 'Profile', route: '/(tabs)/profile' },
+            ].map((item, i) => (
+              <TouchableOpacity key={i} style={[styles.actionBtn, { backgroundColor: colors.backgroundCard }]} onPress={() => router.push(item.route as any)}>
+                <View style={[styles.actionIcon, { backgroundColor: item.bg }]}>
+                  <Ionicons name={item.icon as any} size={24} color={item.color} />
+                </View>
+                <Text style={[styles.actionLabel, { color: colors.text }]}>{item.label}</Text>
+              </TouchableOpacity>
+            ))}
           </View>
 
           {/* Cosmic Tip */}
-          <View style={styles.tipCard}>
+          <View style={[styles.tipCard, { backgroundColor: `${colors.warning}15`, borderColor: `${colors.warning}25` }]}>
             <Text style={styles.tipIcon}>💡</Text>
             <View style={styles.tipContent}>
-              <Text style={styles.tipTitle}>Cosmic Tip</Text>
-              <Text style={styles.tipText}>Pull to refresh for new cosmic insights from the AI!</Text>
+              <Text style={[styles.tipTitle, { color: colors.warning }]}>Cosmic Tip</Text>
+              <Text style={[styles.tipText, { color: colors.textSecondary }]}>Pull to refresh for new cosmic insights from the AI!</Text>
             </View>
           </View>
         </ScrollView>
@@ -164,35 +158,35 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0A0A12' },
+  container: { flex: 1 },
   safe: { flex: 1 },
   scroll: { padding: 20, paddingBottom: 100 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24 },
-  greeting: { fontSize: 24, fontWeight: '700', color: '#fff', marginBottom: 4 },
-  date: { fontSize: 14, color: 'rgba(255,255,255,0.6)' },
-  signBadge: { backgroundColor: 'rgba(139,92,246,0.2)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, color: '#A78BFA', fontSize: 13, fontWeight: '600', overflow: 'hidden' },
-  card: { backgroundColor: 'rgba(139,92,246,0.12)', borderRadius: 24, padding: 24, marginBottom: 24, borderWidth: 1, borderColor: 'rgba(139,92,246,0.25)' },
+  greeting: { fontSize: 24, fontWeight: '700', marginBottom: 4 },
+  date: { fontSize: 14 },
+  signBadge: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, fontSize: 13, fontWeight: '600', overflow: 'hidden' },
+  card: { borderRadius: 24, padding: 24, marginBottom: 24, borderWidth: 1 },
   cardIcon: { fontSize: 40, marginBottom: 12 },
-  cardTitle: { fontSize: 20, fontWeight: '700', color: '#fff', marginBottom: 12 },
-  cardText: { fontSize: 16, color: 'rgba(255,255,255,0.85)', lineHeight: 26, marginBottom: 16 },
+  cardTitle: { fontSize: 20, fontWeight: '700', marginBottom: 12 },
+  cardText: { fontSize: 16, lineHeight: 26, marginBottom: 16 },
   loadingContent: { gap: 12, marginBottom: 20 },
   statsRow: { flexDirection: 'row', gap: 16, marginBottom: 16 },
-  statItem: { flex: 1, backgroundColor: 'rgba(255,255,255,0.05)', padding: 12, borderRadius: 12, alignItems: 'center' },
-  statLabel: { fontSize: 12, color: 'rgba(255,255,255,0.5)', marginBottom: 4 },
-  statValue: { fontSize: 18, color: '#fff', fontWeight: '600' },
+  statItem: { flex: 1, padding: 12, borderRadius: 12, alignItems: 'center' },
+  statLabel: { fontSize: 12, marginBottom: 4 },
+  statValue: { fontSize: 18, fontWeight: '600' },
   energyRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  energyLabel: { fontSize: 13, color: 'rgba(255,255,255,0.5)', width: 80 },
-  energyBar: { flex: 1, height: 8, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 4 },
-  energyFill: { height: '100%', backgroundColor: '#8B5CF6', borderRadius: 4 },
-  energyValue: { fontSize: 14, color: '#A78BFA', fontWeight: '600', width: 40 },
-  sectionTitle: { fontSize: 18, fontWeight: '600', color: '#fff', marginBottom: 16 },
+  energyLabel: { fontSize: 13, width: 80 },
+  energyBar: { flex: 1, height: 8, borderRadius: 4 },
+  energyFill: { height: '100%', borderRadius: 4 },
+  energyValue: { fontSize: 14, fontWeight: '600', width: 40 },
+  sectionTitle: { fontSize: 18, fontWeight: '600', marginBottom: 16 },
   actions: { flexDirection: 'row', gap: 12, marginBottom: 24 },
-  actionBtn: { flex: 1, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 20, padding: 16, alignItems: 'center' },
+  actionBtn: { flex: 1, borderRadius: 20, padding: 16, alignItems: 'center' },
   actionIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-  actionLabel: { fontSize: 13, color: '#fff', fontWeight: '500' },
-  tipCard: { backgroundColor: 'rgba(251,191,36,0.1)', borderRadius: 16, padding: 16, flexDirection: 'row', gap: 14, borderWidth: 1, borderColor: 'rgba(251,191,36,0.2)' },
+  actionLabel: { fontSize: 13, fontWeight: '500' },
+  tipCard: { borderRadius: 16, padding: 16, flexDirection: 'row', gap: 14, borderWidth: 1 },
   tipIcon: { fontSize: 24 },
   tipContent: { flex: 1 },
-  tipTitle: { fontSize: 15, fontWeight: '600', color: '#FBBF24', marginBottom: 4 },
-  tipText: { fontSize: 14, color: 'rgba(255,255,255,0.7)', lineHeight: 20 },
+  tipTitle: { fontSize: 15, fontWeight: '600', marginBottom: 4 },
+  tipText: { fontSize: 14, lineHeight: 20 },
 });

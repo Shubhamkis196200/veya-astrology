@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../../src/providers/ThemeProvider';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const MOODS = ['✨', '🌙', '🔥', '💫', '⭐', '🌸', '🌟'];
@@ -18,18 +19,22 @@ const FORECASTS = [
 
 export default function ForecastScreen() {
   const [selected, setSelected] = useState(new Date().getDay() || 7);
+  const { theme, isDark } = useTheme();
+  const { colors } = theme;
   const today = new Date();
 
   return (
-    <View style={styles.container}>
-      <LinearGradient colors={['#0A0A12', '#1a1a2e', '#0A0A12']} style={StyleSheet.absoluteFill} />
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {isDark && (
+        <LinearGradient colors={[colors.gradientStart, colors.gradientMiddle, colors.gradientEnd]} style={StyleSheet.absoluteFill} />
+      )}
       
       <SafeAreaView style={styles.safe}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
           {/* Header */}
           <View style={styles.header}>
-            <Text style={styles.title}>📅 Weekly Forecast</Text>
-            <Text style={styles.subtitle}>Your cosmic calendar</Text>
+            <Text style={[styles.title, { color: colors.text }]}>📅 Weekly Forecast</Text>
+            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>Your cosmic calendar</Text>
           </View>
 
           {/* Week Days */}
@@ -38,50 +43,58 @@ export default function ForecastScreen() {
               const dayNum = today.getDate() - (today.getDay() || 7) + i + 1;
               const isSelected = selected === i + 1;
               return (
-                <TouchableOpacity key={day} style={[styles.dayBtn, isSelected && styles.dayBtnActive]} onPress={() => setSelected(i + 1)}>
-                  <Text style={[styles.dayText, isSelected && styles.dayTextActive]}>{day}</Text>
+                <TouchableOpacity 
+                  key={day} 
+                  style={[
+                    styles.dayBtn, 
+                    { backgroundColor: colors.backgroundCard },
+                    isSelected && { backgroundColor: colors.primaryMuted, borderWidth: 1, borderColor: `${colors.primary}60` }
+                  ]} 
+                  onPress={() => setSelected(i + 1)}
+                >
+                  <Text style={[styles.dayText, { color: colors.textMuted }, isSelected && { color: colors.primaryLight }]}>{day}</Text>
                   <Text style={styles.dayMood}>{MOODS[i]}</Text>
-                  <Text style={[styles.dayNum, isSelected && styles.dayNumActive]}>{dayNum}</Text>
+                  <Text style={[styles.dayNum, { color: colors.textSecondary }, isSelected && { color: colors.text, fontWeight: '700' }]}>{dayNum}</Text>
                 </TouchableOpacity>
               );
             })}
           </View>
 
           {/* Selected Day */}
-          <View style={styles.detailCard}>
+          <View style={[styles.detailCard, { backgroundColor: colors.backgroundCard }]}>
             <Text style={styles.detailMood}>{MOODS[selected - 1]}</Text>
-            <Text style={styles.detailDay}>{DAYS[selected - 1]}</Text>
-            <Text style={styles.detailText}>{FORECASTS[selected - 1].text}</Text>
+            <Text style={[styles.detailDay, { color: colors.text }]}>{DAYS[selected - 1]}</Text>
+            <Text style={[styles.detailText, { color: colors.textSecondary }]}>{FORECASTS[selected - 1].text}</Text>
             
             <View style={styles.energySection}>
-              <Text style={styles.energyLabel}>Energy Level</Text>
-              <View style={styles.energyBar}>
-                <View style={[styles.energyFill, { width: `${FORECASTS[selected - 1].energy}%` }]} />
+              <Text style={[styles.energyLabel, { color: colors.textMuted }]}>Energy Level</Text>
+              <View style={[styles.energyBar, { backgroundColor: colors.backgroundInput }]}>
+                <View style={[styles.energyFill, { width: `${FORECASTS[selected - 1].energy}%`, backgroundColor: colors.primary }]} />
               </View>
-              <Text style={styles.energyValue}>{FORECASTS[selected - 1].energy}%</Text>
+              <Text style={[styles.energyValue, { color: colors.primaryLight }]}>{FORECASTS[selected - 1].energy}%</Text>
             </View>
           </View>
 
           {/* Monthly Theme */}
-          <View style={styles.monthCard}>
-            <Text style={styles.monthTitle}>🌙 This Month</Text>
-            <Text style={styles.monthTheme}>Transformation & Growth</Text>
-            <Text style={styles.monthText}>The stars align for major decisions and spiritual breakthroughs. Trust your intuition.</Text>
+          <View style={[styles.monthCard, { backgroundColor: `${colors.primary}15`, borderColor: `${colors.primary}25` }]}>
+            <Text style={[styles.monthTitle, { color: colors.primaryLight }]}>🌙 This Month</Text>
+            <Text style={[styles.monthTheme, { color: colors.text }]}>Transformation & Growth</Text>
+            <Text style={[styles.monthText, { color: colors.textSecondary }]}>The stars align for major decisions and spiritual breakthroughs. Trust your intuition.</Text>
           </View>
 
           {/* Key Dates */}
-          <View style={styles.datesCard}>
-            <Text style={styles.datesTitle}>✨ Key Dates</Text>
+          <View style={[styles.datesCard, { backgroundColor: colors.backgroundCard }]}>
+            <Text style={[styles.datesTitle, { color: colors.text }]}>✨ Key Dates</Text>
             {[
-              { icon: 'moon', color: '#A78BFA', event: 'New Moon', date: 'Feb 4' },
+              { icon: 'moon', color: colors.primaryLight, event: 'New Moon', date: 'Feb 4' },
               { icon: 'heart', color: '#F472B6', event: 'Venus in Aries', date: 'Feb 14' },
-              { icon: 'moon', color: '#FBBF24', event: 'Full Moon', date: 'Feb 20' },
+              { icon: 'moon', color: colors.warning, event: 'Full Moon', date: 'Feb 20' },
             ].map((item, i) => (
               <View key={i} style={styles.dateItem}>
                 <Ionicons name={item.icon as any} size={20} color={item.color} />
                 <View style={styles.dateInfo}>
-                  <Text style={styles.dateEvent}>{item.event}</Text>
-                  <Text style={styles.dateWhen}>{item.date}</Text>
+                  <Text style={[styles.dateEvent, { color: colors.text }]}>{item.event}</Text>
+                  <Text style={[styles.dateWhen, { color: colors.textMuted }]}>{item.date}</Text>
                 </View>
               </View>
             ))}
@@ -93,37 +106,34 @@ export default function ForecastScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0A0A12' },
+  container: { flex: 1 },
   safe: { flex: 1 },
   scroll: { padding: 20, paddingBottom: 100 },
   header: { marginBottom: 20 },
-  title: { fontSize: 24, fontWeight: '700', color: '#fff' },
-  subtitle: { fontSize: 14, color: 'rgba(255,255,255,0.6)', marginTop: 4 },
+  title: { fontSize: 24, fontWeight: '700' },
+  subtitle: { fontSize: 14, marginTop: 4 },
   weekRow: { flexDirection: 'row', marginBottom: 20, gap: 6 },
-  dayBtn: { flex: 1, alignItems: 'center', padding: 10, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.05)' },
-  dayBtnActive: { backgroundColor: 'rgba(139,92,246,0.25)', borderWidth: 1, borderColor: 'rgba(139,92,246,0.5)' },
-  dayText: { fontSize: 11, color: 'rgba(255,255,255,0.5)', marginBottom: 4 },
-  dayTextActive: { color: '#A78BFA' },
+  dayBtn: { flex: 1, alignItems: 'center', padding: 10, borderRadius: 14 },
+  dayText: { fontSize: 11, marginBottom: 4 },
   dayMood: { fontSize: 18, marginBottom: 4 },
-  dayNum: { fontSize: 14, color: 'rgba(255,255,255,0.7)', fontWeight: '500' },
-  dayNumActive: { color: '#fff', fontWeight: '700' },
-  detailCard: { backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 24, padding: 24, alignItems: 'center', marginBottom: 20 },
+  dayNum: { fontSize: 14, fontWeight: '500' },
+  detailCard: { borderRadius: 24, padding: 24, alignItems: 'center', marginBottom: 20 },
   detailMood: { fontSize: 52, marginBottom: 8 },
-  detailDay: { fontSize: 22, fontWeight: '700', color: '#fff', marginBottom: 12 },
-  detailText: { fontSize: 15, color: 'rgba(255,255,255,0.75)', textAlign: 'center', lineHeight: 24, marginBottom: 20 },
+  detailDay: { fontSize: 22, fontWeight: '700', marginBottom: 12 },
+  detailText: { fontSize: 15, textAlign: 'center', lineHeight: 24, marginBottom: 20 },
   energySection: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 12 },
-  energyLabel: { fontSize: 12, color: 'rgba(255,255,255,0.5)', width: 80 },
-  energyBar: { flex: 1, height: 8, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 4 },
-  energyFill: { height: '100%', backgroundColor: '#8B5CF6', borderRadius: 4 },
-  energyValue: { fontSize: 14, color: '#A78BFA', fontWeight: '600', width: 40 },
-  monthCard: { backgroundColor: 'rgba(139,92,246,0.12)', borderRadius: 20, padding: 20, marginBottom: 20, borderWidth: 1, borderColor: 'rgba(139,92,246,0.2)' },
-  monthTitle: { fontSize: 15, color: '#A78BFA', marginBottom: 8 },
-  monthTheme: { fontSize: 20, fontWeight: '700', color: '#fff', marginBottom: 8 },
-  monthText: { fontSize: 14, color: 'rgba(255,255,255,0.7)', lineHeight: 22 },
-  datesCard: { backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 20, padding: 20 },
-  datesTitle: { fontSize: 16, fontWeight: '600', color: '#fff', marginBottom: 16 },
+  energyLabel: { fontSize: 12, width: 80 },
+  energyBar: { flex: 1, height: 8, borderRadius: 4 },
+  energyFill: { height: '100%', borderRadius: 4 },
+  energyValue: { fontSize: 14, fontWeight: '600', width: 40 },
+  monthCard: { borderRadius: 20, padding: 20, marginBottom: 20, borderWidth: 1 },
+  monthTitle: { fontSize: 15, marginBottom: 8 },
+  monthTheme: { fontSize: 20, fontWeight: '700', marginBottom: 8 },
+  monthText: { fontSize: 14, lineHeight: 22 },
+  datesCard: { borderRadius: 20, padding: 20 },
+  datesTitle: { fontSize: 16, fontWeight: '600', marginBottom: 16 },
   dateItem: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 14 },
   dateInfo: { flex: 1 },
-  dateEvent: { fontSize: 15, color: '#fff' },
-  dateWhen: { fontSize: 13, color: 'rgba(255,255,255,0.5)', marginTop: 2 },
+  dateEvent: { fontSize: 15 },
+  dateWhen: { fontSize: 13, marginTop: 2 },
 });

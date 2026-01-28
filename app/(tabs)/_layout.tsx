@@ -1,16 +1,26 @@
 import { Tabs } from 'expo-router';
 import { View, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../../src/providers/ThemeProvider';
 
 export default function TabLayout() {
+  const { theme, isDark } = useTheme();
+  const { colors } = theme;
+
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Tabs
         screenOptions={{
           headerShown: false,
-          tabBarStyle: styles.tabBar,
-          tabBarActiveTintColor: '#8B5CF6',
-          tabBarInactiveTintColor: 'rgba(255,255,255,0.5)',
+          tabBarStyle: [
+            styles.tabBar,
+            {
+              backgroundColor: colors.background,
+              borderTopColor: colors.border,
+            },
+          ],
+          tabBarActiveTintColor: colors.primary,
+          tabBarInactiveTintColor: colors.textMuted,
           tabBarLabelStyle: styles.label,
         }}
       >
@@ -25,7 +35,7 @@ export default function TabLayout() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0A0A12' },
-  tabBar: { backgroundColor: '#0A0A12', borderTopColor: 'rgba(255,255,255,0.1)', borderTopWidth: 1, height: 85, paddingTop: 8, paddingBottom: 25 },
+  container: { flex: 1 },
+  tabBar: { borderTopWidth: 1, height: 85, paddingTop: 8, paddingBottom: 25 },
   label: { fontSize: 11, fontWeight: '600' },
 });

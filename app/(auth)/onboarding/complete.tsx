@@ -6,18 +6,17 @@ import { LinearGradient } from 'expo-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Animated, { FadeIn, FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { config } from '../../../src/config/env';
-
-const TOTAL_STEPS = 8;
+import { useTheme } from '../../../src/providers/ThemeProvider';
 
 export default function CompleteScreen() {
   const router = useRouter();
+  const { theme, isDark } = useTheme();
+  const { colors } = theme;
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [insight, setInsight] = useState('');
 
-  useEffect(() => {
-    loadAndAnalyze();
-  }, []);
+  useEffect(() => { loadAndAnalyze(); }, []);
 
   const loadAndAnalyze = async () => {
     const stored = await AsyncStorage.getItem('veya_onboarding');
@@ -25,7 +24,6 @@ export default function CompleteScreen() {
       const parsed = JSON.parse(stored);
       setData(parsed);
       
-      // Call Perplexity AI via edge function to generate initial insight
       try {
         const res = await fetch(config.api.aiChat, {
           method: 'POST',
@@ -48,7 +46,6 @@ export default function CompleteScreen() {
   };
 
   const handleComplete = async () => {
-    // Save to main user storage
     if (data) {
       await AsyncStorage.setItem('veya_user', JSON.stringify({
         name: data.name,
@@ -66,71 +63,61 @@ export default function CompleteScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.container, styles.loadingContainer]}>
-        <LinearGradient colors={['#05051a', '#0d0d2b', '#1a0a2e']} style={StyleSheet.absoluteFill} />
-        <ActivityIndicator size="large" color="#8B5CF6" />
-        <Text style={styles.loadingText}>Consulting the cosmos...</Text>
+      <View style={[styles.container, styles.loadingContainer, { backgroundColor: colors.background }]}>
+        {isDark && <LinearGradient colors={[colors.gradientStart, colors.gradientMiddle, colors.gradientEnd]} style={StyleSheet.absoluteFill} />}
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Consulting the cosmos...</Text>
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <LinearGradient colors={['#05051a', '#0d0d2b', '#1a0a2e']} style={StyleSheet.absoluteFill} />
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {isDark && <LinearGradient colors={[colors.gradientStart, colors.gradientMiddle, colors.gradientEnd]} style={StyleSheet.absoluteFill} />}
       
       <SafeAreaView style={styles.safe}>
         <Animated.View entering={FadeInDown.duration(400)} style={styles.progressContainer}>
-          <View style={styles.progressBar}>
-            <View style={[styles.progressFill, { width: '100%' }]} />
+          <View style={[styles.progressBar, { backgroundColor: colors.backgroundInput }]}>
+            <View style={[styles.progressFill, { width: '100%', backgroundColor: colors.success }]} />
           </View>
-          <Text style={styles.progressText}>Complete!</Text>
+          <Text style={[styles.progressText, { color: colors.success }]}>Complete!</Text>
         </Animated.View>
 
         <View style={styles.content}>
           <Animated.Text entering={FadeIn.duration(800)} style={styles.celebrateEmoji}>🎉</Animated.Text>
-          <Animated.Text entering={FadeInDown.duration(600).delay(200)} style={styles.title}>
+          <Animated.Text entering={FadeInDown.duration(600).delay(200)} style={[styles.title, { color: colors.text }]}>
             Welcome, {data?.name}!
           </Animated.Text>
           
-          <Animated.View entering={FadeInDown.duration(600).delay(400)} style={styles.signBadge}>
+          <Animated.View entering={FadeInDown.duration(600).delay(400)} style={[styles.signBadge, { backgroundColor: colors.primaryMuted }]}>
             <Text style={styles.signEmoji}>✨</Text>
-            <Text style={styles.signText}>{data?.sunSign}</Text>
+            <Text style={[styles.signText, { color: colors.text }]}>{data?.sunSign}</Text>
           </Animated.View>
 
-          <Animated.View entering={FadeInUp.duration(600).delay(600)} style={styles.insightCard}>
-            <LinearGradient 
-              colors={['rgba(139,92,246,0.2)', 'rgba(139,92,246,0.05)']} 
-              style={StyleSheet.absoluteFill} 
-            />
-            <Text style={styles.insightText}>{insight}</Text>
+          <Animated.View entering={FadeInUp.duration(600).delay(600)} style={[styles.insightCard, { borderColor: `${colors.primary}40` }]}>
+            <LinearGradient colors={[`${colors.primary}25`, `${colors.primary}08`]} style={StyleSheet.absoluteFill} />
+            <Text style={[styles.insightText, { color: colors.textSecondary }]}>{insight}</Text>
           </Animated.View>
 
-          <Animated.View entering={FadeInUp.duration(600).delay(800)} style={styles.summary}>
-            <Text style={styles.summaryTitle}>Your Profile</Text>
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Born</Text>
-              <Text style={styles.summaryValue}>
-                {data?.birthDate ? new Date(data.birthDate).toLocaleDateString() : 'Not set'}
-              </Text>
-            </View>
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Location</Text>
-              <Text style={styles.summaryValue}>{data?.birthPlace || 'Not set'}</Text>
-            </View>
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Interests</Text>
-              <Text style={styles.summaryValue}>{data?.reasons?.length || 0} areas</Text>
-            </View>
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Methods</Text>
-              <Text style={styles.summaryValue}>{data?.methodologies?.length || 0} selected</Text>
-            </View>
+          <Animated.View entering={FadeInUp.duration(600).delay(800)} style={[styles.summary, { backgroundColor: colors.backgroundCard }]}>
+            <Text style={[styles.summaryTitle, { color: colors.textMuted }]}>Your Profile</Text>
+            {[
+              { label: 'Born', value: data?.birthDate ? new Date(data.birthDate).toLocaleDateString() : 'Not set' },
+              { label: 'Location', value: data?.birthPlace || 'Not set' },
+              { label: 'Interests', value: `${data?.reasons?.length || 0} areas` },
+              { label: 'Methods', value: `${data?.methodologies?.length || 0} selected` },
+            ].map((row, i) => (
+              <View key={i} style={[styles.summaryRow, { borderBottomColor: colors.border }]}>
+                <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>{row.label}</Text>
+                <Text style={[styles.summaryValue, { color: colors.text }]}>{row.value}</Text>
+              </View>
+            ))}
           </Animated.View>
         </View>
 
         <Animated.View entering={FadeInUp.duration(600).delay(1000)} style={styles.footer}>
           <TouchableOpacity style={styles.btn} onPress={handleComplete}>
-            <LinearGradient colors={['#8B5CF6', '#6D28D9']} style={StyleSheet.absoluteFill} />
+            <LinearGradient colors={[colors.primary, colors.primaryDark]} style={StyleSheet.absoluteFill} />
             <Text style={styles.btnText}>Begin My Journey ✨</Text>
           </TouchableOpacity>
         </Animated.View>
@@ -140,27 +127,27 @@ export default function CompleteScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#05051a' },
+  container: { flex: 1 },
   loadingContainer: { justifyContent: 'center', alignItems: 'center' },
-  loadingText: { color: 'rgba(255,255,255,0.6)', fontSize: 16, marginTop: 16 },
+  loadingText: { fontSize: 16, marginTop: 16 },
   safe: { flex: 1 },
   progressContainer: { padding: 20, paddingTop: 10 },
-  progressBar: { height: 4, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 2, overflow: 'hidden' },
-  progressFill: { height: '100%', backgroundColor: '#22C55E', borderRadius: 2 },
-  progressText: { color: '#22C55E', fontSize: 12, marginTop: 8, textAlign: 'center', fontWeight: '600' },
+  progressBar: { height: 4, borderRadius: 2, overflow: 'hidden' },
+  progressFill: { height: '100%', borderRadius: 2 },
+  progressText: { fontSize: 12, marginTop: 8, textAlign: 'center', fontWeight: '600' },
   content: { flex: 1, alignItems: 'center', padding: 24, paddingTop: 16 },
   celebrateEmoji: { fontSize: 70, marginBottom: 12 },
-  title: { fontSize: 28, fontWeight: '700', color: '#fff', marginBottom: 16, textAlign: 'center' },
-  signBadge: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(139,92,246,0.3)', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 20, marginBottom: 20 },
+  title: { fontSize: 28, fontWeight: '700', marginBottom: 16, textAlign: 'center' },
+  signBadge: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 20, marginBottom: 20 },
   signEmoji: { fontSize: 20 },
-  signText: { color: '#fff', fontSize: 18, fontWeight: '600' },
-  insightCard: { width: '100%', padding: 20, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(139,92,246,0.3)', marginBottom: 24, overflow: 'hidden' },
-  insightText: { color: 'rgba(255,255,255,0.9)', fontSize: 16, lineHeight: 24, textAlign: 'center', fontStyle: 'italic' },
-  summary: { width: '100%', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 16, padding: 16 },
-  summaryTitle: { color: 'rgba(255,255,255,0.5)', fontSize: 12, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 12 },
-  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.05)' },
-  summaryLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 14 },
-  summaryValue: { color: '#fff', fontSize: 14, fontWeight: '500' },
+  signText: { fontSize: 18, fontWeight: '600' },
+  insightCard: { width: '100%', padding: 20, borderRadius: 16, borderWidth: 1, marginBottom: 24, overflow: 'hidden' },
+  insightText: { fontSize: 16, lineHeight: 24, textAlign: 'center', fontStyle: 'italic' },
+  summary: { width: '100%', borderRadius: 16, padding: 16 },
+  summaryTitle: { fontSize: 12, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 12 },
+  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1 },
+  summaryLabel: { fontSize: 14 },
+  summaryValue: { fontSize: 14, fontWeight: '500' },
   footer: { padding: 24 },
   btn: { borderRadius: 16, padding: 18, alignItems: 'center', overflow: 'hidden' },
   btnText: { color: '#fff', fontSize: 17, fontWeight: '600' },

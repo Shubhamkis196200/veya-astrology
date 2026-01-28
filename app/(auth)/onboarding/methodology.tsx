@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
+import { useTheme } from '../../../src/providers/ThemeProvider';
 
-const { width } = Dimensions.get('window');
 const TOTAL_STEPS = 8;
 
 const METHODOLOGIES = [
@@ -20,6 +20,8 @@ const METHODOLOGIES = [
 
 export default function MethodologyScreen() {
   const router = useRouter();
+  const { theme, isDark } = useTheme();
+  const { colors } = theme;
   const [selected, setSelected] = useState<string[]>(['western']);
 
   const toggleMethod = (id: string) => {
@@ -38,25 +40,25 @@ export default function MethodologyScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <LinearGradient colors={['#05051a', '#0d0d2b', '#1a0a2e']} style={StyleSheet.absoluteFill} />
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {isDark && <LinearGradient colors={[colors.gradientStart, colors.gradientMiddle, colors.gradientEnd]} style={StyleSheet.absoluteFill} />}
       
       <SafeAreaView style={styles.safe}>
         <Animated.View entering={FadeInDown.duration(400)} style={styles.progressContainer}>
-          <View style={styles.progressBar}>
-            <View style={[styles.progressFill, { width: `${(7/TOTAL_STEPS) * 100}%` }]} />
+          <View style={[styles.progressBar, { backgroundColor: colors.backgroundInput }]}>
+            <View style={[styles.progressFill, { width: `${(7/TOTAL_STEPS) * 100}%`, backgroundColor: colors.primary }]} />
           </View>
-          <Text style={styles.progressText}>Step 7 of {TOTAL_STEPS}</Text>
+          <Text style={[styles.progressText, { color: colors.textMuted }]}>Step 7 of {TOTAL_STEPS}</Text>
         </Animated.View>
 
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-          <Text style={styles.backText}>← Back</Text>
+          <Text style={[styles.backText, { color: colors.textSecondary }]}>← Back</Text>
         </TouchableOpacity>
 
         <ScrollView contentContainerStyle={styles.scrollContent}>
           <Animated.Text entering={FadeInDown.duration(500).delay(100)} style={styles.emoji}>🔮</Animated.Text>
-          <Animated.Text entering={FadeInDown.duration(500).delay(200)} style={styles.title}>Choose your methods</Animated.Text>
-          <Animated.Text entering={FadeInDown.duration(500).delay(300)} style={styles.subtitle}>
+          <Animated.Text entering={FadeInDown.duration(500).delay(200)} style={[styles.title, { color: colors.text }]}>Choose your methods</Animated.Text>
+          <Animated.Text entering={FadeInDown.duration(500).delay(300)} style={[styles.subtitle, { color: colors.textSecondary }]}>
             Select the astrological traditions that interest you
           </Animated.Text>
 
@@ -66,25 +68,22 @@ export default function MethodologyScreen() {
                 <TouchableOpacity
                   style={[
                     styles.card,
-                    selected.includes(m.id) && styles.cardActive,
-                    selected.includes(m.id) && { borderColor: m.color }
+                    { backgroundColor: colors.backgroundCard },
+                    selected.includes(m.id) && { borderColor: m.color, borderWidth: 2 }
                   ]}
                   onPress={() => toggleMethod(m.id)}
                 >
                   {selected.includes(m.id) && (
-                    <LinearGradient 
-                      colors={[`${m.color}20`, `${m.color}05`]} 
-                      style={StyleSheet.absoluteFill} 
-                    />
+                    <LinearGradient colors={[`${m.color}20`, `${m.color}05`]} style={StyleSheet.absoluteFill} />
                   )}
                   <Text style={styles.cardEmoji}>{m.emoji}</Text>
                   <View style={styles.cardText}>
-                    <Text style={[styles.cardLabel, selected.includes(m.id) && { color: m.color }]}>
+                    <Text style={[styles.cardLabel, { color: selected.includes(m.id) ? m.color : colors.text }]}>
                       {m.label}
                     </Text>
-                    <Text style={styles.cardDesc}>{m.desc}</Text>
+                    <Text style={[styles.cardDesc, { color: colors.textMuted }]}>{m.desc}</Text>
                   </View>
-                  <View style={[styles.checkbox, selected.includes(m.id) && { backgroundColor: m.color, borderColor: m.color }]}>
+                  <View style={[styles.checkbox, { borderColor: colors.textMuted }, selected.includes(m.id) && { backgroundColor: m.color, borderColor: m.color }]}>
                     {selected.includes(m.id) && <Text style={styles.checkmark}>✓</Text>}
                   </View>
                 </TouchableOpacity>
@@ -93,7 +92,7 @@ export default function MethodologyScreen() {
           </View>
 
           {selected.length > 0 && (
-            <Animated.Text entering={FadeInUp.duration(300)} style={styles.selectedCount}>
+            <Animated.Text entering={FadeInUp.duration(300)} style={[styles.selectedCount, { color: colors.textMuted }]}>
               {selected.length} method{selected.length > 1 ? 's' : ''} selected
             </Animated.Text>
           )}
@@ -106,7 +105,7 @@ export default function MethodologyScreen() {
             disabled={selected.length === 0}
           >
             <LinearGradient 
-              colors={selected.length > 0 ? ['#8B5CF6', '#6D28D9'] : ['#333', '#222']} 
+              colors={selected.length > 0 ? [colors.primary, colors.primaryDark] : [colors.backgroundCard, colors.backgroundCard]} 
               style={StyleSheet.absoluteFill} 
             />
             <Text style={styles.btnText}>Continue</Text>
@@ -118,28 +117,27 @@ export default function MethodologyScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#05051a' },
+  container: { flex: 1 },
   safe: { flex: 1 },
   progressContainer: { padding: 20, paddingTop: 10 },
-  progressBar: { height: 4, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 2, overflow: 'hidden' },
-  progressFill: { height: '100%', backgroundColor: '#8B5CF6', borderRadius: 2 },
-  progressText: { color: 'rgba(255,255,255,0.5)', fontSize: 12, marginTop: 8, textAlign: 'center' },
+  progressBar: { height: 4, borderRadius: 2, overflow: 'hidden' },
+  progressFill: { height: '100%', borderRadius: 2 },
+  progressText: { fontSize: 12, marginTop: 8, textAlign: 'center' },
   backBtn: { paddingHorizontal: 20 },
-  backText: { color: 'rgba(255,255,255,0.6)', fontSize: 16 },
+  backText: { fontSize: 16 },
   scrollContent: { padding: 24, paddingTop: 8, paddingBottom: 40 },
   emoji: { fontSize: 50, textAlign: 'center', marginBottom: 8 },
-  title: { fontSize: 26, fontWeight: '700', color: '#fff', marginBottom: 8, textAlign: 'center' },
-  subtitle: { fontSize: 15, color: 'rgba(255,255,255,0.6)', textAlign: 'center', marginBottom: 24 },
+  title: { fontSize: 26, fontWeight: '700', marginBottom: 8, textAlign: 'center' },
+  subtitle: { fontSize: 15, textAlign: 'center', marginBottom: 24 },
   list: { gap: 12 },
-  card: { flexDirection: 'row', alignItems: 'center', padding: 16, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 2, borderColor: 'transparent', overflow: 'hidden' },
-  cardActive: { borderWidth: 2 },
+  card: { flexDirection: 'row', alignItems: 'center', padding: 16, borderRadius: 16, borderWidth: 2, borderColor: 'transparent', overflow: 'hidden' },
   cardEmoji: { fontSize: 32, marginRight: 14 },
   cardText: { flex: 1 },
-  cardLabel: { color: '#fff', fontSize: 16, fontWeight: '600', marginBottom: 2 },
-  cardDesc: { color: 'rgba(255,255,255,0.5)', fontSize: 13 },
-  checkbox: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
+  cardLabel: { fontSize: 16, fontWeight: '600', marginBottom: 2 },
+  cardDesc: { fontSize: 13 },
+  checkbox: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   checkmark: { color: '#fff', fontSize: 14, fontWeight: '700' },
-  selectedCount: { color: 'rgba(255,255,255,0.5)', fontSize: 14, textAlign: 'center', marginTop: 16 },
+  selectedCount: { fontSize: 14, textAlign: 'center', marginTop: 16 },
   footer: { padding: 24 },
   btn: { borderRadius: 16, padding: 18, alignItems: 'center', overflow: 'hidden' },
   btnDisabled: { opacity: 0.5 },

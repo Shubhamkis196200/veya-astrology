@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
+import { useTheme } from '../../../src/providers/ThemeProvider';
 
 const { width } = Dimensions.get('window');
 const TOTAL_STEPS = 8;
@@ -22,6 +23,8 @@ const REASONS = [
 
 export default function ReasonsScreen() {
   const router = useRouter();
+  const { theme, isDark } = useTheme();
+  const { colors } = theme;
   const [selected, setSelected] = useState<string[]>([]);
 
   const toggleReason = (id: string) => {
@@ -40,25 +43,25 @@ export default function ReasonsScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <LinearGradient colors={['#05051a', '#0d0d2b', '#1a0a2e']} style={StyleSheet.absoluteFill} />
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {isDark && <LinearGradient colors={[colors.gradientStart, colors.gradientMiddle, colors.gradientEnd]} style={StyleSheet.absoluteFill} />}
       
       <SafeAreaView style={styles.safe}>
         <Animated.View entering={FadeInDown.duration(400)} style={styles.progressContainer}>
-          <View style={styles.progressBar}>
-            <View style={[styles.progressFill, { width: `${(6/TOTAL_STEPS) * 100}%` }]} />
+          <View style={[styles.progressBar, { backgroundColor: colors.backgroundInput }]}>
+            <View style={[styles.progressFill, { width: `${(6/TOTAL_STEPS) * 100}%`, backgroundColor: colors.primary }]} />
           </View>
-          <Text style={styles.progressText}>Step 6 of {TOTAL_STEPS}</Text>
+          <Text style={[styles.progressText, { color: colors.textMuted }]}>Step 6 of {TOTAL_STEPS}</Text>
         </Animated.View>
 
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-          <Text style={styles.backText}>← Back</Text>
+          <Text style={[styles.backText, { color: colors.textSecondary }]}>← Back</Text>
         </TouchableOpacity>
 
         <ScrollView contentContainerStyle={styles.scrollContent}>
           <Animated.Text entering={FadeInDown.duration(500).delay(100)} style={styles.emoji}>🎯</Animated.Text>
-          <Animated.Text entering={FadeInDown.duration(500).delay(200)} style={styles.title}>What brings you here?</Animated.Text>
-          <Animated.Text entering={FadeInDown.duration(500).delay(300)} style={styles.subtitle}>
+          <Animated.Text entering={FadeInDown.duration(500).delay(200)} style={[styles.title, { color: colors.text }]}>What brings you here?</Animated.Text>
+          <Animated.Text entering={FadeInDown.duration(500).delay(300)} style={[styles.subtitle, { color: colors.textSecondary }]}>
             Select all areas you'd like cosmic guidance on
           </Animated.Text>
 
@@ -68,19 +71,16 @@ export default function ReasonsScreen() {
                 <TouchableOpacity
                   style={[
                     styles.card,
-                    selected.includes(r.id) && styles.cardActive,
-                    selected.includes(r.id) && { borderColor: r.color }
+                    { backgroundColor: colors.backgroundCard },
+                    selected.includes(r.id) && { borderColor: r.color, borderWidth: 2 }
                   ]}
                   onPress={() => toggleReason(r.id)}
                 >
                   {selected.includes(r.id) && (
-                    <LinearGradient 
-                      colors={[`${r.color}30`, `${r.color}10`]} 
-                      style={StyleSheet.absoluteFill} 
-                    />
+                    <LinearGradient colors={[`${r.color}30`, `${r.color}10`]} style={StyleSheet.absoluteFill} />
                   )}
                   <Text style={styles.cardEmoji}>{r.emoji}</Text>
-                  <Text style={[styles.cardLabel, selected.includes(r.id) && { color: r.color }]}>
+                  <Text style={[styles.cardLabel, { color: selected.includes(r.id) ? r.color : colors.text }]}>
                     {r.label}
                   </Text>
                   {selected.includes(r.id) && (
@@ -94,7 +94,7 @@ export default function ReasonsScreen() {
           </View>
 
           {selected.length > 0 && (
-            <Animated.Text entering={FadeInUp.duration(300)} style={styles.selectedCount}>
+            <Animated.Text entering={FadeInUp.duration(300)} style={[styles.selectedCount, { color: colors.textMuted }]}>
               {selected.length} area{selected.length > 1 ? 's' : ''} selected
             </Animated.Text>
           )}
@@ -107,7 +107,7 @@ export default function ReasonsScreen() {
             disabled={selected.length === 0}
           >
             <LinearGradient 
-              colors={selected.length > 0 ? ['#8B5CF6', '#6D28D9'] : ['#333', '#222']} 
+              colors={selected.length > 0 ? [colors.primary, colors.primaryDark] : [colors.backgroundCard, colors.backgroundCard]} 
               style={StyleSheet.absoluteFill} 
             />
             <Text style={styles.btnText}>Continue</Text>
@@ -119,26 +119,25 @@ export default function ReasonsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#05051a' },
+  container: { flex: 1 },
   safe: { flex: 1 },
   progressContainer: { padding: 20, paddingTop: 10 },
-  progressBar: { height: 4, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 2, overflow: 'hidden' },
-  progressFill: { height: '100%', backgroundColor: '#8B5CF6', borderRadius: 2 },
-  progressText: { color: 'rgba(255,255,255,0.5)', fontSize: 12, marginTop: 8, textAlign: 'center' },
+  progressBar: { height: 4, borderRadius: 2, overflow: 'hidden' },
+  progressFill: { height: '100%', borderRadius: 2 },
+  progressText: { fontSize: 12, marginTop: 8, textAlign: 'center' },
   backBtn: { paddingHorizontal: 20 },
-  backText: { color: 'rgba(255,255,255,0.6)', fontSize: 16 },
+  backText: { fontSize: 16 },
   scrollContent: { padding: 24, paddingTop: 8 },
   emoji: { fontSize: 50, textAlign: 'center', marginBottom: 8 },
-  title: { fontSize: 26, fontWeight: '700', color: '#fff', marginBottom: 8, textAlign: 'center' },
-  subtitle: { fontSize: 15, color: 'rgba(255,255,255,0.6)', textAlign: 'center', marginBottom: 24 },
+  title: { fontSize: 26, fontWeight: '700', marginBottom: 8, textAlign: 'center' },
+  subtitle: { fontSize: 15, textAlign: 'center', marginBottom: 24 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12 },
-  card: { width: (width - 60) / 2, padding: 20, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 2, borderColor: 'transparent', alignItems: 'center', overflow: 'hidden' },
-  cardActive: { borderWidth: 2 },
+  card: { width: (width - 60) / 2, padding: 20, borderRadius: 16, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', overflow: 'hidden' },
   cardEmoji: { fontSize: 32, marginBottom: 8 },
-  cardLabel: { color: '#fff', fontSize: 14, fontWeight: '600', textAlign: 'center' },
+  cardLabel: { fontSize: 14, fontWeight: '600', textAlign: 'center' },
   checkBadge: { position: 'absolute', top: 8, right: 8, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   checkText: { color: '#fff', fontSize: 12, fontWeight: '700' },
-  selectedCount: { color: 'rgba(255,255,255,0.5)', fontSize: 14, textAlign: 'center', marginTop: 16 },
+  selectedCount: { fontSize: 14, textAlign: 'center', marginTop: 16 },
   footer: { padding: 24 },
   btn: { borderRadius: 16, padding: 18, alignItems: 'center', overflow: 'hidden' },
   btnDisabled: { opacity: 0.5 },
