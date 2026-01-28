@@ -27,11 +27,7 @@
       "bundler": "metro",
       "output": "static"
     },
-    "plugins": [
-      "expo-router",
-      "expo-asset",
-      "expo-font"
-    ],
+    "plugins": [],
     "experiments": {
       "typedRoutes": true
     },
@@ -41,11 +37,11 @@
       }
     },
     "owner": "shubham987654",
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
     "updates": {
       "url": "https://u.expo.dev/bc189d9b-4f4f-403a-90dc-256ba92e24b5"
+    },
+    "runtimeVersion": {
+      "policy": "sdkVersion"
     }
   }
 }
