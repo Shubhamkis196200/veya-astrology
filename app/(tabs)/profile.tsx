@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Switch } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useTheme } from '../../src/providers/ThemeProvider';
 
 const SIGN_EMOJIS: Record<string, string> = {
   Aries: '♈', Taurus: '♉', Gemini: '♊', Cancer: '♋', Leo: '♌', Virgo: '♍',
@@ -28,6 +29,8 @@ const SIGN_INFO: Record<string, { element: string; planet: string; trait: string
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const { theme, isDark, toggleTheme } = useTheme();
+  const { colors } = theme;
   const [user, setUser] = useState<any>(null);
 
   useEffect(() => {
@@ -47,77 +50,99 @@ export default function ProfileScreen() {
   const info = user?.sign ? SIGN_INFO[user.sign] : null;
 
   return (
-    <View style={styles.container}>
-      <LinearGradient colors={['#0A0A12', '#1a1a2e', '#0A0A12']} style={StyleSheet.absoluteFill} />
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {isDark && (
+        <LinearGradient 
+          colors={[colors.gradientStart, colors.gradientMiddle, colors.gradientEnd]} 
+          style={StyleSheet.absoluteFill} 
+        />
+      )}
       
       <SafeAreaView style={styles.safe}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
           {/* Profile Card */}
           <View style={styles.profileCard}>
-            <View style={styles.avatar}>
+            <View style={[styles.avatar, { backgroundColor: `${colors.primary}20`, borderColor: `${colors.primary}40` }]}>
               <Text style={styles.avatarEmoji}>{user?.sign ? SIGN_EMOJIS[user.sign] : '⭐'}</Text>
             </View>
-            <Text style={styles.name}>{user?.name || 'Stargazer'}</Text>
-            {user?.sign && <Text style={styles.sign}>{user.sign}</Text>}
+            <Text style={[styles.name, { color: colors.text }]}>{user?.name || 'Stargazer'}</Text>
+            {user?.sign && <Text style={[styles.sign, { color: colors.primaryLight }]}>{user.sign}</Text>}
           </View>
 
           {/* Sign Info */}
           {info && (
-            <View style={styles.infoCard}>
-              <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>Element</Text>
-                <Text style={styles.infoValue}>{info.element}</Text>
+            <View style={[styles.infoCard, { backgroundColor: colors.backgroundCard }]}>
+              <View style={[styles.infoRow, { borderBottomColor: colors.border }]}>
+                <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Element</Text>
+                <Text style={[styles.infoValue, { color: colors.text }]}>{info.element}</Text>
               </View>
-              <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>Ruling Planet</Text>
-                <Text style={styles.infoValue}>{info.planet}</Text>
+              <View style={[styles.infoRow, { borderBottomColor: colors.border }]}>
+                <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Ruling Planet</Text>
+                <Text style={[styles.infoValue, { color: colors.text }]}>{info.planet}</Text>
               </View>
-              <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>Key Trait</Text>
-                <Text style={styles.infoValue}>{info.trait}</Text>
+              <View style={[styles.infoRow, { borderBottomWidth: 0 }]}>
+                <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Key Trait</Text>
+                <Text style={[styles.infoValue, { color: colors.text }]}>{info.trait}</Text>
               </View>
             </View>
           )}
 
           {/* Stats */}
           <View style={styles.statsRow}>
-            <View style={styles.stat}>
-              <Text style={styles.statValue}>0</Text>
-              <Text style={styles.statLabel}>Days Active</Text>
+            {[
+              { value: '0', label: 'Days Active' },
+              { value: '0', label: 'Readings' },
+              { value: '💎 0', label: 'Gems' },
+            ].map((stat, i) => (
+              <View key={i} style={[styles.stat, { backgroundColor: colors.backgroundCard }]}>
+                <Text style={[styles.statValue, { color: colors.text }]}>{stat.value}</Text>
+                <Text style={[styles.statLabel, { color: colors.textMuted }]}>{stat.label}</Text>
+              </View>
+            ))}
+          </View>
+
+          {/* Theme Toggle */}
+          <View style={[styles.themeCard, { backgroundColor: colors.backgroundCard }]}>
+            <View style={styles.themeInfo}>
+              <Ionicons name={isDark ? 'moon' : 'sunny'} size={24} color={colors.primary} />
+              <View style={styles.themeText}>
+                <Text style={[styles.themeTitle, { color: colors.text }]}>Dark Mode</Text>
+                <Text style={[styles.themeDesc, { color: colors.textMuted }]}>
+                  {isDark ? 'Cosmic dark theme' : 'Light editorial theme'}
+                </Text>
+              </View>
             </View>
-            <View style={styles.stat}>
-              <Text style={styles.statValue}>0</Text>
-              <Text style={styles.statLabel}>Readings</Text>
-            </View>
-            <View style={styles.stat}>
-              <Text style={styles.statValue}>💎 0</Text>
-              <Text style={styles.statLabel}>Gems</Text>
-            </View>
+            <Switch
+              value={isDark}
+              onValueChange={toggleTheme}
+              trackColor={{ false: colors.border, true: colors.primary }}
+              thumbColor="#fff"
+            />
           </View>
 
           {/* Menu Items */}
-          <View style={styles.menu}>
+          <View style={[styles.menu, { backgroundColor: colors.backgroundCard }]}>
             {[
               { icon: 'settings', label: 'Settings' },
               { icon: 'notifications', label: 'Notifications' },
               { icon: 'help-circle', label: 'Help & Support' },
               { icon: 'star', label: 'Rate Veya' },
             ].map((item, i) => (
-              <TouchableOpacity key={i} style={styles.menuItem}>
-                <Ionicons name={item.icon as any} size={22} color="rgba(255,255,255,0.7)" />
-                <Text style={styles.menuLabel}>{item.label}</Text>
-                <Ionicons name="chevron-forward" size={20} color="rgba(255,255,255,0.3)" />
+              <TouchableOpacity key={i} style={[styles.menuItem, { borderBottomColor: colors.border }]}>
+                <Ionicons name={item.icon as any} size={22} color={colors.textSecondary} />
+                <Text style={[styles.menuLabel, { color: colors.text }]}>{item.label}</Text>
+                <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
               </TouchableOpacity>
             ))}
           </View>
 
           {/* Sign Out */}
           <TouchableOpacity style={styles.signOutBtn} onPress={signOut}>
-            <Ionicons name="log-out" size={20} color="#EF4444" />
-            <Text style={styles.signOutText}>Sign Out</Text>
+            <Ionicons name="log-out" size={20} color={colors.error} />
+            <Text style={[styles.signOutText, { color: colors.error }]}>Sign Out</Text>
           </TouchableOpacity>
 
-          <Text style={styles.version}>Veya v3.0</Text>
+          <Text style={[styles.version, { color: colors.textDisabled }]}>Veya v4.0</Text>
         </ScrollView>
       </SafeAreaView>
     </View>
@@ -125,26 +150,31 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0A0A12' },
+  container: { flex: 1 },
   safe: { flex: 1 },
   scroll: { padding: 20, paddingBottom: 100 },
   profileCard: { alignItems: 'center', marginBottom: 24 },
-  avatar: { width: 100, height: 100, borderRadius: 50, backgroundColor: 'rgba(139,92,246,0.2)', alignItems: 'center', justifyContent: 'center', marginBottom: 16, borderWidth: 3, borderColor: 'rgba(139,92,246,0.4)' },
+  avatar: { width: 100, height: 100, borderRadius: 50, alignItems: 'center', justifyContent: 'center', marginBottom: 16, borderWidth: 3 },
   avatarEmoji: { fontSize: 44 },
-  name: { fontSize: 26, fontWeight: '700', color: '#fff', marginBottom: 4 },
-  sign: { fontSize: 16, color: '#A78BFA' },
-  infoCard: { backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 20, padding: 20, marginBottom: 20 },
-  infoRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
-  infoLabel: { fontSize: 14, color: 'rgba(255,255,255,0.5)' },
-  infoValue: { fontSize: 14, color: '#fff', fontWeight: '500' },
-  statsRow: { flexDirection: 'row', gap: 12, marginBottom: 24 },
-  stat: { flex: 1, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 16, padding: 16, alignItems: 'center' },
-  statValue: { fontSize: 22, fontWeight: '700', color: '#fff', marginBottom: 4 },
-  statLabel: { fontSize: 12, color: 'rgba(255,255,255,0.5)' },
-  menu: { backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 20, marginBottom: 24, overflow: 'hidden' },
-  menuItem: { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 14, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' },
-  menuLabel: { flex: 1, fontSize: 15, color: '#fff' },
+  name: { fontSize: 26, fontWeight: '700', marginBottom: 4 },
+  sign: { fontSize: 16 },
+  infoCard: { borderRadius: 20, padding: 20, marginBottom: 20 },
+  infoRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: 1 },
+  infoLabel: { fontSize: 14 },
+  infoValue: { fontSize: 14, fontWeight: '500' },
+  statsRow: { flexDirection: 'row', gap: 12, marginBottom: 20 },
+  stat: { flex: 1, borderRadius: 16, padding: 16, alignItems: 'center' },
+  statValue: { fontSize: 22, fontWeight: '700', marginBottom: 4 },
+  statLabel: { fontSize: 12 },
+  themeCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderRadius: 16, marginBottom: 20 },
+  themeInfo: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  themeText: { gap: 2 },
+  themeTitle: { fontSize: 16, fontWeight: '600' },
+  themeDesc: { fontSize: 13 },
+  menu: { borderRadius: 20, marginBottom: 24, overflow: 'hidden' },
+  menuItem: { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 14, borderBottomWidth: 1 },
+  menuLabel: { flex: 1, fontSize: 15 },
   signOutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 16, backgroundColor: 'rgba(239,68,68,0.1)', borderRadius: 14, borderWidth: 1, borderColor: 'rgba(239,68,68,0.2)' },
-  signOutText: { fontSize: 15, color: '#EF4444', fontWeight: '600' },
-  version: { textAlign: 'center', color: 'rgba(255,255,255,0.3)', fontSize: 12, marginTop: 16 },
+  signOutText: { fontSize: 15, fontWeight: '600' },
+  version: { textAlign: 'center', fontSize: 12, marginTop: 16 },
 });
