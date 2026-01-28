@@ -4,9 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
-const API_URL = 'https://ennlryjggdoljgbqhttb.supabase.co/functions/v1/ai-chat';
-const API_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVubmxyeWpnZ2RvbGpnYnFodHRiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk0Nzg3ODMsImV4cCI6MjA4NTA1NDc4M30.FOlCuYFogxXTdvgUTMw7Em4-dn2ANRRAHdf6WeJi3yY';
+import { config } from '../../src/config/env';
 
 interface Message { id: string; role: 'user' | 'ai'; text: string; }
 
@@ -32,15 +30,30 @@ export default function ChatScreen() {
     setLoading(true);
 
     try {
-      const res = await fetch(API_URL, {
+      const res = await fetch(config.api.aiChat, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${API_KEY}` },
-        body: JSON.stringify({ message: text, userData: { name: user?.name || 'Friend', sunSign: user?.sign || 'Aries' } }),
+        headers: { 
+          'Content-Type': 'application/json', 
+          'Authorization': `Bearer ${config.supabase.anonKey}` 
+        },
+        body: JSON.stringify({ 
+          message: text, 
+          userData: { name: user?.name || 'Friend', sunSign: user?.sign || 'Aries' } 
+        }),
       });
       const data = await res.json();
-      setMessages(prev => [...prev, { id: (Date.now()+1).toString(), role: 'ai', text: data.response || 'The stars are quiet...' }]);
-    } catch {
-      setMessages(prev => [...prev, { id: (Date.now()+1).toString(), role: 'ai', text: 'Unable to connect. Try again.' }]);
+      setMessages(prev => [...prev, { 
+        id: (Date.now()+1).toString(), 
+        role: 'ai', 
+        text: data.response || 'The stars are quiet...' 
+      }]);
+    } catch (error) {
+      console.error('Chat error:', error);
+      setMessages(prev => [...prev, { 
+        id: (Date.now()+1).toString(), 
+        role: 'ai', 
+        text: 'Unable to connect. Try again.' 
+      }]);
     }
     setLoading(false);
     setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);

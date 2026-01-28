@@ -1,41 +1,74 @@
-import { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
+import { useEffect, useState, useCallback } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getDailyReading } from '../../src/services/ai';
+import { Skeleton } from '../../src/components/Loading';
 
-const READINGS = [
-  "The cosmos aligns in your favor today. Trust your intuition and embrace new opportunities.",
-  "A powerful day for self-reflection. The stars encourage you to listen to your inner voice.",
-  "Creative energy surrounds you. Express yourself freely and watch magic unfold.",
-  "Relationships take center stage. Open your heart to meaningful connections.",
-  "Financial opportunities emerge. Stay alert to signs from the universe.",
-];
+interface ReadingData {
+  reading: string;
+  energy: number;
+  luckyNumber: number;
+  luckyColor: string;
+}
 
 export default function HomeScreen() {
   const router = useRouter();
   const [user, setUser] = useState<any>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [energy] = useState(65 + Math.floor(Math.random() * 30));
+  const [loading, setLoading] = useState(true);
+  const [readingData, setReadingData] = useState<ReadingData | null>(null);
 
-  useEffect(() => { loadUser(); }, []);
+  useEffect(() => { 
+    loadUser(); 
+  }, []);
+
+  useEffect(() => {
+    if (user) {
+      fetchReading();
+    }
+  }, [user]);
 
   const loadUser = async () => {
     const data = await AsyncStorage.getItem('veya_user');
     if (data) setUser(JSON.parse(data));
+    else setLoading(false);
   };
 
-  const onRefresh = () => {
-    setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 1000);
+  const fetchReading = async () => {
+    setLoading(true);
+    try {
+      const reading = await getDailyReading({
+        name: user?.name || 'Friend',
+        sunSign: user?.sign || 'Aries',
+        reasons: user?.reasons,
+        methodologies: user?.methodologies,
+      });
+      setReadingData(reading);
+    } catch (error) {
+      console.error('Error fetching reading:', error);
+      setReadingData({
+        reading: 'The cosmos aligns in your favor today. Trust your intuition.',
+        energy: 75,
+        luckyNumber: 7,
+        luckyColor: 'purple',
+      });
+    }
+    setLoading(false);
   };
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await fetchReading();
+    setRefreshing(false);
+  }, [user]);
 
   const today = new Date();
   const greeting = today.getHours() < 12 ? 'Good morning' : today.getHours() < 18 ? 'Good afternoon' : 'Good evening';
   const dateStr = today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-  const reading = READINGS[today.getDate() % READINGS.length];
 
   return (
     <View style={styles.container}>
@@ -60,15 +93,37 @@ export default function HomeScreen() {
           <View style={styles.card}>
             <Text style={styles.cardIcon}>🔮</Text>
             <Text style={styles.cardTitle}>Your Daily Reading</Text>
-            <Text style={styles.cardText}>{reading}</Text>
             
-            <View style={styles.energyRow}>
-              <Text style={styles.energyLabel}>Energy Level</Text>
-              <View style={styles.energyBar}>
-                <View style={[styles.energyFill, { width: `${energy}%` }]} />
+            {loading ? (
+              <View style={styles.loadingContent}>
+                <Skeleton height={20} width="100%" />
+                <Skeleton height={20} width="90%" />
+                <Skeleton height={20} width="70%" />
               </View>
-              <Text style={styles.energyValue}>{energy}%</Text>
-            </View>
+            ) : (
+              <>
+                <Text style={styles.cardText}>{readingData?.reading}</Text>
+                
+                <View style={styles.statsRow}>
+                  <View style={styles.statItem}>
+                    <Text style={styles.statLabel}>Lucky #</Text>
+                    <Text style={styles.statValue}>{readingData?.luckyNumber}</Text>
+                  </View>
+                  <View style={styles.statItem}>
+                    <Text style={styles.statLabel}>Color</Text>
+                    <Text style={[styles.statValue, { textTransform: 'capitalize' }]}>{readingData?.luckyColor}</Text>
+                  </View>
+                </View>
+                
+                <View style={styles.energyRow}>
+                  <Text style={styles.energyLabel}>Energy Level</Text>
+                  <View style={styles.energyBar}>
+                    <View style={[styles.energyFill, { width: `${readingData?.energy || 0}%` }]} />
+                  </View>
+                  <Text style={styles.energyValue}>{readingData?.energy}%</Text>
+                </View>
+              </>
+            )}
           </View>
 
           {/* Quick Actions */}
@@ -99,7 +154,7 @@ export default function HomeScreen() {
             <Text style={styles.tipIcon}>💡</Text>
             <View style={styles.tipContent}>
               <Text style={styles.tipTitle}>Cosmic Tip</Text>
-              <Text style={styles.tipText}>Mercury is favorable today. Great time for important conversations!</Text>
+              <Text style={styles.tipText}>Pull to refresh for new cosmic insights from the AI!</Text>
             </View>
           </View>
         </ScrollView>
@@ -119,7 +174,12 @@ const styles = StyleSheet.create({
   card: { backgroundColor: 'rgba(139,92,246,0.12)', borderRadius: 24, padding: 24, marginBottom: 24, borderWidth: 1, borderColor: 'rgba(139,92,246,0.25)' },
   cardIcon: { fontSize: 40, marginBottom: 12 },
   cardTitle: { fontSize: 20, fontWeight: '700', color: '#fff', marginBottom: 12 },
-  cardText: { fontSize: 16, color: 'rgba(255,255,255,0.85)', lineHeight: 26, marginBottom: 20 },
+  cardText: { fontSize: 16, color: 'rgba(255,255,255,0.85)', lineHeight: 26, marginBottom: 16 },
+  loadingContent: { gap: 12, marginBottom: 20 },
+  statsRow: { flexDirection: 'row', gap: 16, marginBottom: 16 },
+  statItem: { flex: 1, backgroundColor: 'rgba(255,255,255,0.05)', padding: 12, borderRadius: 12, alignItems: 'center' },
+  statLabel: { fontSize: 12, color: 'rgba(255,255,255,0.5)', marginBottom: 4 },
+  statValue: { fontSize: 18, color: '#fff', fontWeight: '600' },
   energyRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   energyLabel: { fontSize: 13, color: 'rgba(255,255,255,0.5)', width: 80 },
   energyBar: { flex: 1, height: 8, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 4 },

@@ -5,11 +5,9 @@ import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Animated, { FadeIn, FadeInDown, FadeInUp } from 'react-native-reanimated';
+import { config } from '../../../src/config/env';
 
 const TOTAL_STEPS = 8;
-
-const API_URL = 'https://ennlryjggdoljgbqhttb.supabase.co/functions/v1/ai-chat';
-const API_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVubmxyeWpnZ2RvbGpnYnFodHRiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk0Nzg3ODMsImV4cCI6MjA4NTA1NDc4M30.FOlCuYFogxXTdvgUTMw7Em4-dn2ANRRAHdf6WeJi3yY';
 
 export default function CompleteScreen() {
   const router = useRouter();
@@ -29,9 +27,12 @@ export default function CompleteScreen() {
       
       // Call Perplexity AI via edge function to generate initial insight
       try {
-        const res = await fetch(API_URL, {
+        const res = await fetch(config.api.aiChat, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${API_KEY}` },
+          headers: { 
+            'Content-Type': 'application/json', 
+            'Authorization': `Bearer ${config.supabase.anonKey}` 
+          },
           body: JSON.stringify({
             message: `Generate a brief, personalized cosmic welcome message for ${parsed.name}, a ${parsed.sunSign}. They're interested in: ${parsed.reasons?.join(', ')}. Methods: ${parsed.methodologies?.join(', ')}. Keep it mystical and encouraging, 2-3 sentences max.`,
             userData: { name: parsed.name, sunSign: parsed.sunSign }
